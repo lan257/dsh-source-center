@@ -1,0 +1,7 @@
+node_modules/
+*.tgz
+*.key
+.env*
+*.log
+sources.json*
+updates/
