@@ -2,7 +2,7 @@
 
 DeepSeek Harness 的信息源管理和新闻订阅插件。轮查已启用的站点和具体社区，比较多个平台的热点，打开原文核对发布时间，整理成一份可以回看来源的日报。
 
-[官网与安装包](https://app.zephinity.xyz/#1532d999-b947-406b-a0cd-4a66abf3df7c)
+[官网](https://lan257.github.io/dsh-source-center/) · [安装包与版本记录](https://app.zephinity.xyz/#1532d999-b947-406b-a0cd-4a66abf3df7c)
 
 ## 安装和更新
 

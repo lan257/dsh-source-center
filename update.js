@@ -4,7 +4,7 @@ import {join} from 'node:path'
 import pkg from './package.json' with {type:'json'}
 
 const host='https://app.zephinity.xyz',project='1532d999-b947-406b-a0cd-4a66abf3df7c'
-export const home=host+'/#'+project,current=pkg.version
+export const home=pkg.homepage,current=pkg.version
 const stable=/^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/
 function compare(a,b){const x=a.split('.'),y=b.split('.');return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]}
 async function bytes(url,options,max){
