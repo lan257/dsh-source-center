@@ -41,9 +41,25 @@ await run('manage',{action:'remove',id:item.id});assert.equal((await run('list')
 for(const fn of dispose.reverse())await fn?.();assert.equal(selected,'other');assert.equal(Object.keys(slots).length,0)
 dispose.length=0;apply(ctx);client.apply(ctx);view=(await ui('list')).data
 assert.deepEqual(view.models,chosen)
-for(tab=0;tab<7;tab++){
+ assert(tools.sources_query)
+assert.equal((await run('choose',{task:'GitHub',limit:1})).length,1)
+assert((await run('choose',{task:'GitHub',detail:true}))[0].research)
+assert.equal((await run('choose',{task:'GitHub'}))[0].research,undefined)
+const before=await run('choose',{task:'GitHub'})
+assert(!(await ui('news',{action:'settings',enabled:false,blacklist:['GitHub','TokenPrice']})).error)
+assert.deepEqual(await run('choose',{task:'GitHub'}),before)
+const originalFetch=globalThis.fetch
+try{
+ globalThis.fetch=async()=>Response.json({items:[]})
+ const response=await run('query',{mode:'relay'})
+ assert(response.references.some(x=>x.name==='TokenPrice'))
+ assert(response.checked.some(x=>x.name==='GitHub 项目'))
+}finally{globalThis.fetch=originalFetch}
+assert.equal((await run('choose',{task:'星铁国际服充值价格比较'}))[0].domain,'hoyolab.com')
+assert((await ui('query',{task:'星铁充值',keyword:'123456789'})).error)
+for(tab=0;tab<8;tab++){
  i=0;const root=slots.main();assert.equal(root.props.className,'sc35')
- if(tab>=4){const node=root.kids.flat(5).find(x=>x?.tag?.name==='News')||root.kids.flat(5).flatMap(x=>x?.kids||[]).flat(5).find(x=>x?.tag?.name==='News');assert(node);assert(node.tag(node.props))}
+ if(tab>=4&&tab!==7){const node=root.kids.flat(5).find(x=>x?.tag?.name==='News')||root.kids.flat(5).flatMap(x=>x?.kids||[]).flat(5).find(x=>x?.tag?.name==='News');assert(node);assert(node.tag(node.props))}
 }
 for(const fn of dispose.reverse())await fn?.();assert.equal(selected,null);assert.equal(Object.keys(slots).length,0)
 console.log('Build OK: source catalog, host, client, consent, matching, persistence, teardown')

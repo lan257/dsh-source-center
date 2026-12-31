@@ -70,7 +70,8 @@ window.__ModuleLoader__.load({id:'__PACKAGE__',factory(require){
  function Page(){
  const [d,set]=S(null),[tab,T]=S(0),[busy,B]=S(false),[msg,M]=S(''),[err,E]=S(''),[q,Q]=S(''),[cat,C]=S(''),[status,F]=S(''),[draft,D]=S(null),[confirm,K]=S(false),[prefs,P]=S(null)
  const seq=R.useRef(0),top=R.useRef(),editor=R.useRef()
- const [kind,setKind]=S(''),[order,setOrder]=S('')
+  const [kind,setKind]=S(''),[order,setOrder]=S('')
+  const [question,setQuestion]=S(''),[word,setWord]=S(''),[answer,setAnswer]=S(null)
  async function run(op='list',p={},after){
   const n=++seq.current;B(true);E('');M('')
   try{
@@ -137,10 +138,21 @@ window.__ModuleLoader__.load({id:'__PACKAGE__',factory(require){
    row(button(s.status==='需登录'?'登录':'打开',()=>run('login',{id:s.id}),'',locked||!s.enabled),button('刷新',()=>refresh(s),'',locked||!s.enabled),button('编辑',()=>edit(s),'',locked))),
   h('details',null,h('summary',null,'验证详情与来源质量'),h(SourceDetails,{key:addr(s),site:s,locked,run}))))):box('empty','暂无匹配的信息源')
  const tabKeys=['sources','login','ideas','privacy','feed','subscriptions','settings']
- const tabs=box('tabs',...[0,1,2,4,5,6,3].map(i=>button(t(tabKeys[i])+(i<3?' '+[sites.length,required.length,d.suggestions.length][i]:''),()=>{T(i);E('');M('');if(i===4&&!locked)run()},tab===i?'on':'')))
+  const tabs=box('tabs',...[0,7,1,2,4,5,6,3].map(i=>button(i===7?'按需查询':t(tabKeys[i])+(i<3?' '+[sites.length,required.length,d.suggestions.length][i]:''),()=>{T(i);E('');M('');if(i===4&&!locked)run()},tab===i?'on':'')))
+  function search(task,keyword=''){
+   setQuestion(task);setWord(keyword);setAnswer(null)
+   run('query',{task,keyword},r=>{setAnswer(r.result);M('')})
+  }
+  function lookupPage(){
+   const a=answer
+   const section=(label,rows)=>rows.length>0&&box('box',title(label),...rows.map(x=>h('div',{key:x.url,className:'source'},row(h('strong',null,x.name),sub(x.kind,x.at?' · '+stamp(x.at):'')),h('a',{href:x.url,target:'_blank',rel:'noopener noreferrer'},(x.title||x.use)+' ↗'),x.excerpt&&box('',x.excerpt))))
+   return box('',box('box',title('这次想查什么？'),row(...['最近有什么聊天素材','星铁最近有什么动态','星铁国际服充值渠道','中转站比价网站'].map(x=>act(x,()=>search(x)))),
+    row(input(question,setQuestion,'输入问题，在本地匹配来源'),input(word,setWord,'公开关键词（询价必填）'),button('查询',()=>search(question,word),'on',locked||!question.trim()),button('商品询价',()=>search('商品询价',word),'',locked)),sub('商品询价使用 ego 当前登录状态查拼多多、闲鱼、淘宝、京东。请在公开关键词填商品名。问题只在本地匹配，关键词可发送到商城、GitHub、HN 或米游社。请勿填写私人信息。查询不写日报。'),sub('也可在 DSH 对话中说「用信息源中心查……」，或让 Agent 调用 sources_query。')),
+    a&&box('',box('box',title(a.label),sub(a.guide),sub(a.notice),sub(a.checked.map(x=>x.name+' · '+(x.error||x.hits+' 条匹配')).join(' / '))),section('参考入口 · 未核实实付价',a.references),section('公开摘录',a.items),section('待核对线索',a.leads),box('box',title('下一步核对'),...a.next.map(x=>sub(x)),sub('可补查 · '+a.suggested.map(x=>x.name).join('、')))))
+  }
  const bar=row(box('fill',sub('ego 浏览器 · ',d.ego)),act('检测连接',()=>run('probe')),act('刷新异常',()=>run('refresh',{scope:'abnormal'})),act('全部刷新',()=>run('refresh',{scope:'all'}),'brand'))
  const stats=box('stats',...['',...states,'停用'].map(s=>button((s||'全部')+' '+(!s?sites.length:s==='停用'?sites.length-enabled.length:enabled.filter(x=>x.status===s).length),()=>F(s),status===s?'on':'')))
- const library=()=>box('',bar,sub('默认按正文可读性验证。展开详情可查看依据、记录命中率，或为指定用途认可列表。'),stats,
+ const library=()=>box('',title('为 Agent 管理和选择信息源'),sub('按任务查找来源，核对访问条件，复用查询经验。新闻与订阅为可选功能，关闭后仍可选源。'),bar,sub('默认按正文可读性验证。展开详情可查看依据、记录命中率，或为指定用途认可列表。'),stats,
   box('row source-tools',input(q,Q,'搜索名称、社区、域名或用途'),opts([['','全部类型'],['site','整站'],['community','社区']],kind,setKind),opts([['','全部分类'],...[...new Set(sites.map(s=>s.category))].map(x=>[x,x])],cat,C),opts([['','默认排序'],['priority','优先级高到低'],['recent','最近检测']],order,setOrder),button('重新载入',()=>run(),'',locked),act('＋ 添加来源',()=>edit({name:'',domain:'',category:cat,priority:1,tags:[],enabled:true}),'on')),
   (cat||kind||status||q)&&row(sub('匹配 ',filtered.length,' 项'),button('清空筛选',()=>{C('');setKind('');F('');Q('')})),form,cards(filtered))
  const loginGroup=(group,mode)=>{
@@ -158,7 +170,7 @@ window.__ModuleLoader__.load({id:'__PACKAGE__',factory(require){
  const ideas=()=>box('',title('Agent 推荐'),sub('添加后进入信息源列表，初始状态为待检测。'),!d.suggestions.length&&box('empty','暂无推荐'),d.suggestions.map(s=>h('div',{className:'box',key:s.id},row(h('strong',null,s.name),addr(s),box('fill'),act('忽略',()=>manage({action:'ignore',id:s.id})),act('添加',()=>manage({action:'accept',id:s.id}),'on')),sub(s.category,' · ',s.tags.join(' · ')),s.reason)))
  const v=d.privacy,config=prefs||{days:v.days,titles:v.titles,exclude:v.exclude.join('，')},patch=o=>P({...config,...o})
  const privacy=()=>box('',box('box',row(title('浏览历史个性化推荐'),h('span',{className:v.enabled?'brand':'sub'},v.enabled?'已授权':'已关闭'),box('fill'),act('验证接口',()=>run('probe'))),sub(d.history),sub('仅手动分析 ego 最近最多 2,000 个网址，统计 HTTPS 域名访问次数。默认过滤常见金融、医疗、成人、邮箱和账号域名，自动识别可能遗漏，请补充排除项。'),row('时间范围',opts([7,30,90].map(n=>[n,`最近 ${n} 天`]),config.days,n=>patch({days:+n})),check('本地分析标题关键词',config.titles,b=>patch({titles:b}))),h('label',null,'额外排除域名及其子域',input(config.exclude,s=>patch({exclude:s}),'多个域名用逗号分隔')),sub('不保存原始网址、标题或单次访问记录。重新授权会清空上次结果并关闭 AI 分享。'),row(act(v.enabled?'重新授权':'授权本地分析',e=>{if(e.isTrusted)run('grant',{...config,exclude:split(config.exclude)},()=>P(null))},'on'),v.enabled&&button('开始分析',()=>run('analyze'),'',locked||!!prefs),v.enabled&&button('撤销授权',()=>run('revoke',{},()=>P(null)),'bad'),button('清除本地分析数据并关闭授权',()=>run('clear',{},()=>P(null))))),box('box',title('AI 兴趣摘要 · '+(v.ai?'已分享':'未分享')),sub('仅分享兴趣类别及汇总次数。撤销后无法再次读取，已进入对话的摘要不受影响。'),v.summary&&sub(JSON.stringify(v.summary)),v.ai?button('停止分享',()=>run('unshare')):button('授权 AI 获取兴趣摘要',e=>{if(e.isTrusted)run('share')},'',locked||!v.enabled||!v.summary)),v.enabled&&box('box',title('本地常访推荐'),sub(v.at?new Date(v.at).toLocaleString()+' · 至少访问两次':'等待首次分析'),v.domains.filter(([domain])=>!sites.some(s=>s.domain===domain)).map(([domain,n])=>h('div',{className:'row',key:domain},domain,sub(`范围内访问 ${n} 次`),box('fill'),act('忽略',()=>run('historyIgnore',{domain})),act('添加',()=>edit({name:domain,domain,category:'',tags:[],priority:1,enabled:true}))))))
- return wrap(tabs,tab>=4?h(News,{d,run,locked,tab:tabKeys[tab],t}):[library,signIn,ideas,privacy][tab]())
+  return wrap(tabs,tab===7?lookupPage():tab>=4?h(News,{d,run,locked,tab:tabKeys[tab],t}):[library,signIn,ideas,privacy][tab]())
  }
  ctx.slots.inject('main',()=>ctx.slots.register({name:'main',key},Page))
  ctx.slots.inject('sidebar.panellist',()=>ctx.slots.register({name:'sidebar.panellist',id:key,order:50,label:()=>t('name')},Icon))

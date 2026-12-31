@@ -3,6 +3,7 @@ import {existsSync,readdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {randomUUID} from 'node:crypto'
 import {planFor,queryPage} from './probe.js'
+import {markets,shopPlan,cards,inspectShop} from './market.js'
 export {queryPage}
 function binary(){
  const dir=join(process.env.ProgramFiles||'C:\\Program Files','Citro Labs','ego lite','Application')
@@ -126,11 +127,20 @@ async function fetchResult(plan,signal,batch){
  batch.name=name
  return data
 }
+export async function shopRead(domain,term){
+ const plan=shopPlan(domain,term),name='Price-'+randomUUID()
+ try{return await run(`const t=await createTaskSpace('${name}');const result=await (${inspectShop.toString()})(t.page('p1'),${JSON.stringify(plan)},${cards.toString()})`)}
+ finally{await finish({name}).catch(()=>{})}
+}
 export async function visit(site,login,signal,batch={}){
+ if(!login&&!site.community&&markets.includes(site.domain)){
+  const {rows,error,auth='未确认'}=await shopRead(site.domain,'键盘')
+  return {checked:Date.now(),target:'商品搜索 · 键盘',auth:auth==='未登录'&&site.lastAuth?'登录失效':auth,lastAuth:auth==='已登录'||!!site.lastAuth,status:error?(auth==='未登录'?'需登录':'待确认'):rows.length?'仅列表可读':'无匹配',detail:error||`找到 ${rows.length} 条商品标价，未验证结算价`,capabilities:{search:error?'失败':'通过',list:rows.length?'通过':'未测',body:'未测'},evidence:shopPlan(site.domain,'键盘').url}
+ }
  const plan=planFor(site)
  if(login){
   const route=site.status==='需登录'&&routes[site.domain]
-  const link=route?new URL(route,'https://'+site.domain).href:site.community?plan.url:'https://'+site.domain+'/'
+  const link=site.domain==='mobile.yangkeduo.com'?'https://mobile.yangkeduo.com/personal.html':route?new URL(route,'https://'+site.domain).href:site.community?plan.url:'https://'+site.domain+'/'
   await run(`const t=await createTaskSpace('Sources-${randomUUID()}');await t.page('p1').goto(${JSON.stringify(link)});await t.handOff();const result='opened'`,signal)
   return '已在 ego 打开网站，操作完成后可重新检测'
  }
